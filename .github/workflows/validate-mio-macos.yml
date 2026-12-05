@@ -1,0 +1,32 @@
+name: Validate Mio on macOS
+
+on:
+  push:
+    branches: [verify/mio-1196-0aea779]
+
+permissions:
+  contents: read
+
+jobs:
+  mio:
+    name: Mio and tty regressions (macOS)
+    runs-on: macos-15
+    timeout-minutes: 12
+    env:
+      CARGO_BUILD_JOBS: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 0aea779dcef33fffa9187dca051c0ffde81219a3
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: stable
+      - name: Test the exact merge on native macOS
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = 0aea779dcef33fffa9187dca051c0ffde81219a3
+          sw_vers
+          cargo test --locked --features event-stream --lib try_read_returns_error_when_tty_is_at_eof -- --test-threads 1
+          cargo test --locked --features event-stream --test event_stream_dead_tty -- --test-threads 1
+          cargo test --locked --features event-stream,use-dev-tty --test event_stream_dead_tty -- --test-threads 1
