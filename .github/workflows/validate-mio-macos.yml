@@ -17,16 +17,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 554e3e7a0d285977e64426d5f44cb8bb0ca18fa4
+          fetch-depth: 3
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
         with:
           toolchain: stable
-      - name: Test the exact merge on native macOS
+      - name: Compare select and kqueue on the same macOS PTY
         run: |
           set -eu
-          test "$(git rev-parse HEAD)" = 554e3e7a0d285977e64426d5f44cb8bb0ca18fa4
+          driver=$(git rev-parse HEAD)
+          git checkout --detach 554e3e7a0d285977e64426d5f44cb8bb0ca18fa4
+          git show "$driver:tests/macos_pty_probe.rs" > tests/macos_pty_probe.rs
           sw_vers
-          cargo test --locked --features event-stream --lib try_read_returns_error_when_tty_is_at_eof -- --test-threads 1
-          cargo test --locked --features event-stream --test event_stream_dead_tty -- --test-threads 1
-          cargo test --locked --features event-stream,use-dev-tty --test event_stream_dead_tty -- --test-threads 1
+          cargo test --locked --features event-stream,use-dev-tty --test macos_pty_probe -- --nocapture
